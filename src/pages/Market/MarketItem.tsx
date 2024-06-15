@@ -1,35 +1,44 @@
-import React, { useContext, useState } from "react";
+import React, { useState } from "react";
 import MainButton from "../../components/MainButton";
-import UserContext from "../../UserContext";
 import { Link } from "react-router-dom";
-import { IMarketItem } from "../../components/Types";
+import { useNavigate } from "react-router-dom";
+import Rarities from "../../components/Rarities";
 
 interface Props {
-  item: IMarketItem;
-  click: () => void;
-  remove: () => void;
-  loadingRemoval: boolean;
+  item: {
+    image: string;
+    name: string;
+    rarity: number;
+    _id: string;
+    uniqueId: string
+    cheapestPrice: number;
+    totalListings: number;
+  }
 }
 
-const MarketItem: React.FC<Props> = ({ item, click, remove, loadingRemoval }) => {
-  const { isLogged, userData } = useContext(UserContext);
+const MarketItem: React.FC<Props> = ({ item }) => {
   const [loading, setLoading] = useState<boolean>(true);
+  const navigate = useNavigate();
 
   const handleImageLoad = () => {
     setLoading(false);
   };
 
-  const isFromLoggedUser = userData?.id === item?.sellerId?._id;
+  const color = Rarities.find((rarity) => rarity.id== item?.rarity)?.color || "white";
+
+
 
   return (
     <div className="border border-[#161448] rounded-lg p-4 bg-gradient-to-tr from-[#1D1730] to-[#141333] transition-all duration-500 ease-in-out w-[226px] h-[334px]">
       <div className="flex items-center gap-2 relative">
+      <div className={`w-1 h-1 md:h-2 md:w-2 aspect-square rounded-full`} style={{
+          backgroundColor: color
+        }} />
         <span className="text-lg font-semibold text-white truncate">
-          {item.itemName}
+      
+        {item.name}
         </span>
-        <Link to={`/profile/${item.sellerId._id}`}>
-          <span className="text-xs text-white underline truncate">({item.sellerId.username})</span>
-        </Link>
+
       </div>
       {loading && (
         <div className="w-full h-48 flex items-center justify-center">
@@ -38,23 +47,24 @@ const MarketItem: React.FC<Props> = ({ item, click, remove, loadingRemoval }) =>
       )}
       <Link to={`/marketplace/item/${item._id}`}>
         <img
-          src={item.itemImage}
-          alt={item.itemName}
+          src={item.image}
+          alt={item.name}
           className={`mb-2 w-full h-48 object-cover rounded ${loading ? "hidden" : ""
             }`}
           onLoad={handleImageLoad}
         />
       </Link>
       <p className="text-blue-500 text-center py-1 text-ellipsis truncate">
-        {new Intl.NumberFormat("en-US", {
+            {item.totalListings} announced
+      </p>
+      <MainButton textSize="text-sm" text={`Starting at ${new Intl.NumberFormat("en-US", {
           style: "currency",
           currency: "DOL",
           minimumFractionDigits: 0,
         })
-          .format(item.price)
-          .replace("DOL", "K₽")}
-      </p>
-      <MainButton text={isFromLoggedUser ? "Remove" : "Buy"} onClick={isFromLoggedUser ? remove : click} disabled={!isLogged || loadingRemoval} />
+          .format(item.cheapestPrice)
+          .replace("DOL", "K₽")}`} onClick={() => navigate(`/marketplace/item/${item._id}`)}  />
+
     </div>
   );
 };
